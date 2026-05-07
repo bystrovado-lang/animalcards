@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Animal Quiz Cards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+
+/* ── Reset ───────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── Design tokens ───────────────────────────────── */
+:root {
+  --ink:        #0f172a;
+  --ink-2:      #334155;
+  --ink-3:      #64748b;
+  --ink-4:      #94a3b8;
+  --surface:    #ffffff;
+  --surface-2:  #f8fafc;
+  --surface-3:  #f1f5f9;
+  --border:     #e2e8f0;
+  --border-2:   #cbd5e1;
+  --teal:       #0d9488;
+  --teal-light: #ccfbf1;
+  --teal-dark:  #0f766e;
+
+  /* Card colour palette — bg + accent (6 themes) */
+  --c0-bg: #fff1ee; --c0-ac: #f97316;
+  --c1-bg: #f0fdf9; --c1-ac: #10b981;
+  --c2-bg: #f5f3ff; --c2-ac: #8b5cf6;
+  --c3-bg: #eff6ff; --c3-ac: #3b82f6;
+  --c4-bg: #fefce8; --c4-ac: #d97706;
+  --c5-bg: #fdf2f8; --c5-ac: #ec4899;
+
+  /* Typography */
+  --serif: 'Playfair Display', Georgia, serif;
+  --sans:  'DM Sans', system-ui, sans-serif;
+
+  /* Geometry */
+  --r-card: 18px;
+  --r-pill: 100px;
+  --r-sm:   8px;
+  --r-md:   12px;
+
+  /* Shadows */
+  --sh-xs: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --sh-sm: 0 4px 16px rgba(0,0,0,0.07), 0 2px 6px rgba(0,0,0,0.04);
+  --sh-md: 0 12px 32px rgba(0,0,0,0.10), 0 4px 12px rgba(0,0,0,0.06);
+  --sh-lg: 0 24px 56px rgba(0,0,0,0.13), 0 8px 20px rgba(0,0,0,0.07);
+}
+
+/* ── Body ────────────────────────────────────────── */
+body {
+  font-family: var(--sans);
+  background-color: var(--surface-2);
+  /* FIX 1: dot-grid defined on body, overlay on ::before — both work together */
+  background-image: radial-gradient(circle, #cbd5e1 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-attachment: fixed;
+  color: var(--ink);
+  min-height: 100vh;
+  overflow-x: hidden;
+  /* FIX 2: line-height set globally for readability */
+  line-height: 1.5;
+}
+
+/* Gradient overlay to soften dot grid */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(160deg,
+    rgba(248,250,252,0.93) 0%,
+    rgba(240,249,255,0.91) 50%,
+    rgba(252,251,255,0.93) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Header ──────────────────────────────────────── */
+/* FIX 3: header needs z-index > body::before (0) but consistent stack */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  background: rgba(255,255,255,0.88);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--border);
+  padding: 0 clamp(20px, 4vw, 48px);
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  /* FIX 4: header wraps on very small screens instead of overflowing */
+  flex-wrap: wrap;
+  min-height: 64px;
+  height: auto;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-sm);
+  background: var(--teal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(13,148,136,0.3);
+  /* FIX 5: emoji centering — line-height 1 prevents vertical shift */
+  line-height: 1;
+}
+
+.header-text h1 {
+  font-family: var(--serif);
+  font-size: clamp(15px, 2vw, 19px);
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.2px;
+  line-height: 1.1;
+}
+
+.header-text p {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+.score-chip {
+  background: var(--teal);
+  color: #fff;
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 7px 16px;
+  border-radius: var(--r-pill);
+  letter-spacing: 0.2px;
+  box-shadow: 0 2px 12px rgba(13,148,136,0.35);
+  white-space: nowrap;
+  /* FIX 6: flex-shrink 0 so chip never gets squished on small screens */
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.score-chip.bump {
+  animation: scoreBump 0.35s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+
+@keyframes scoreBump {
+  0%  { transform: scale(1); }
+  50% { transform: scale(1.15); }
+  100%{ transform: scale(1); }
+}
+
+/* ── Page wrapper ────────────────────────────────── */
+.page-wrapper {
+  position: relative;
+  z-index: 1;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 36px clamp(20px, 3vw, 48px) 80px;
+}
+
+/* ── Section label ───────────────────────────────── */
+.section-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--ink-4);
+  margin-bottom: 10px;
+  /* FIX 7: use <p> not heading for decorative labels — styled in HTML too */
+}
+
+/* ── Filter bar ──────────────────────────────────── */
+.filter-section { margin-bottom: 10px; }
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.filter-btn {
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+  /* FIX 8: avoid animating 'all' — be explicit about what transitions */
+  transition: border-color 0.15s ease, color 0.15s ease,
+              background 0.15s ease, box-shadow 0.15s ease,
+              transform 0.15s ease;
+  white-space: nowrap;
+  box-shadow: var(--sh-xs);
+  line-height: 1.3;
+}
+
+.filter-btn:hover {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: var(--teal-light);
+  box-shadow: none;
+  transform: translateY(-1px);
+}
+
+.filter-btn.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(15,23,42,0.22);
+  /* FIX 9: active filter should not re-activate hover teal colour */
+  transform: none;
+}
+
+.filter-meta {
+  font-size: 12px;
+  color: var(--ink-4);
+  line-height: 1.4;
+}
+
+/* ── Toolbar ─────────────────────────────────────── */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 20px 0 32px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-xs);
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border-2);
+  margin: 0 2px;
+  flex-shrink: 0;
+  /* FIX 10: hide divider when toolbar wraps so it doesn't float alone */
+  align-self: center;
+}
+
+.ctrl-btn {
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: 13px;
+  padding: 7px 14px;
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  /* FIX 8: explicit transition properties */
+  transition: background 0.15s ease, border-color 0.15s ease,
+              color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  background: var(--surface-3);
+  color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1.3;
+  text-decoration: none;
+  /* FIX 11: user-select none on buttons to prevent text selection on rapid clicks */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ctrl-btn:hover {
+  background: var(--surface);
+  border-color: var(--border-2);
+  color: var(--ink);
+  box-shadow: var(--sh-xs);
+  transform: translateY(-1px);
+}
+
+.ctrl-btn:active { transform: translateY(0); box-shadow: none; }
+
+/* FIX 12: focus-visible for keyboard accessibility on buttons */
+.ctrl-btn:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.ctrl-btn.primary {
+  background: var(--teal);
+  color: #fff;
+  border-color: var(--teal);
+}
+
+.ctrl-btn.primary:hover {
+  background: var(--teal-dark);
+  border-color: var(--teal-dark);
+  box-shadow: 0 4px 12px rgba(13,148,136,0.3);
+  transform: translateY(-1px);
+}
+
+/* ── Card grid ───────────────────────────────────── */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 20px;
+}
+
+/* ── Card wrapper ────────────────────────────────── */
+.card-wrapper {
+  aspect-ratio: 3 / 4;
+  max-height: 340px;
+  perspective: 1200px;
+  animation: cardIn 0.5s cubic-bezier(0.22,1,0.36,1) both;
+}
+
+.card-wrapper.hidden { display: none; }
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(20px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0)    scale(1); }
+}
+
+/* FIX 13: card-inner must not have border-radius — faces handle that */
+.card-inner {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  /* FIX 14: smoother cubic-bezier for flip */
+  transition: transform 0.55s cubic-bezier(0.4,0,0.2,1);
+  cursor: pointer;
+  outline: none;
+}
+
+.card-inner:focus-visible {
+  /* FIX 15: focus ring on outer wrapper so it's always visible regardless of flip state */
+  border-radius: var(--r-card);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--teal);
+}
+
+/* Hover & flip states */
+.card-wrapper:hover .card-inner          { transform: translateY(-6px); }
+.card-inner.flipped                      { transform: rotateY(180deg); }
+.card-wrapper:hover .card-inner.flipped  { transform: rotateY(180deg) translateY(6px); }
+
+/* Shared face styles */
+.card-face-front,
+.card-face-back {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-card);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: var(--sh-sm);
+  overflow: hidden;
+  transition: box-shadow 0.25s ease;
+}
+
+.card-wrapper:hover .card-face-front,
+.card-wrapper:hover .card-face-back { box-shadow: var(--sh-lg); }
+
+/* ── Front face ──────────────────────────────────── */
+.card-face-front {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 18px 20px;
+  position: relative;
+  border: 1px solid rgba(0,0,0,0.05);
+}
+
+/* Colour themes via data-color-idx — stable after shuffle */
+.card-wrapper[data-color-idx="0"] .card-face-front { background: var(--c0-bg); }
+.card-wrapper[data-color-idx="1"] .card-face-front { background: var(--c1-bg); }
+.card-wrapper[data-color-idx="2"] .card-face-front { background: var(--c2-bg); }
+.card-wrapper[data-color-idx="3"] .card-face-front { background: var(--c3-bg); }
+.card-wrapper[data-color-idx="4"] .card-face-front { background: var(--c4-bg); }
+.card-wrapper[data-color-idx="5"] .card-face-front { background: var(--c5-bg); }
+
+/* Bottom accent stripe */
+.card-face-front::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 3px;
+}
+.card-wrapper[data-color-idx="0"] .card-face-front::after { background: var(--c0-ac); }
+.card-wrapper[data-color-idx="1"] .card-face-front::after { background: var(--c1-ac); }
+.card-wrapper[data-color-idx="2"] .card-face-front::after { background: var(--c2-ac); }
+.card-wrapper[data-color-idx="3"] .card-face-front::after { background: var(--c3-ac); }
+.card-wrapper[data-color-idx="4"] .card-face-front::after { background: var(--c4-ac); }
+.card-wrapper[data-color-idx="5"] .card-face-front::after { background: var(--c5-ac); }
+
+/* Number badge */
+.card-number {
+  position: absolute;
+  top: 13px; left: 13px;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.92);
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--ink-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--sh-xs);
+  border: 1px solid rgba(0,0,0,0.07);
+  line-height: 1;
+  /* FIX 16: z-index so badge stays above ::after stripe */
+  z-index: 1;
+}
+
+/* Check badge */
+.check-badge {
+  position: absolute;
+  top: 11px; right: 11px;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #fff;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0);
+  /* FIX 17: transition with will-change for GPU compositing */
+  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.34,1.56,0.64,1);
+  will-change: transform, opacity;
+  box-shadow: 0 2px 8px rgba(13,148,136,0.4);
+  line-height: 1;
+  z-index: 1;
+}
+
+.card-wrapper.revealed .check-badge {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* FIX 18: dim only the front of revealed cards, not the whole wrapper */
+.card-wrapper.revealed .card-face-front {
+  filter: brightness(0.96) saturate(0.78);
+}
+
+/* Emoji */
+.card-emoji {
+  font-size: clamp(46px, 5.5vw, 62px);
+  line-height: 1;
+  margin-bottom: 10px;
+  filter: drop-shadow(0 3px 8px rgba(0,0,0,0.10));
+  /* FIX 8: explicit properties, not 'all' */
+  transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1),
+              filter 0.25s ease;
+  will-change: transform;
+}
+
+.card-wrapper:hover .card-emoji {
+  transform: scale(1.12);
+  filter: drop-shadow(0 6px 16px rgba(0,0,0,0.15));
+}
+
+.tap-hint {
+  font-size: 10.5px;
+  color: var(--ink-3);
+  letter-spacing: 0.3px;
+  line-height: 1.4;
+  margin-top: 2px;
+  /* FIX 19: italic hint is more readable as regular weight */
+  font-style: italic;
+}
+
+/* Spotlight animation */
+.card-wrapper.spotlight .card-face-front {
+  animation: spotRing 1s ease-in-out infinite;
+}
+
+@keyframes spotRing {
+  0%,100% { box-shadow: var(--sh-sm), 0 0 0 0   rgba(13,148,136,0.55); }
+  50%      { box-shadow: var(--sh-md), 0 0 0 10px rgba(13,148,136,0);   }
+}
+
+/* ── Back face ───────────────────────────────────── */
+.card-face-back {
+  background: var(--surface);
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px 18px;
+  text-align: center;
+  /* FIX 20: use border var for consistency */
+  border: 1px solid var(--border);
+}
+
+/* Top accent bar */
+.card-face-back::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  border-radius: var(--r-card) var(--r-card) 0 0;
+}
+.card-wrapper[data-color-idx="0"] .card-face-back::before { background: var(--c0-ac); }
+.card-wrapper[data-color-idx="1"] .card-face-back::before { background: var(--c1-ac); }
+.card-wrapper[data-color-idx="2"] .card-face-back::before { background: var(--c2-ac); }
+.card-wrapper[data-color-idx="3"] .card-face-back::before { background: var(--c3-ac); }
+.card-wrapper[data-color-idx="4"] .card-face-back::before { background: var(--c4-ac); }
+.card-wrapper[data-color-idx="5"] .card-face-back::before { background: var(--c5-ac); }
+
+.back-question {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: clamp(14px, 1.7vw, 18px);
+  color: var(--ink);
+  line-height: 1.5;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.flip-back-hint {
+  font-size: 10px;
+  color: var(--ink-4);
+  margin-top: auto;
+  padding-top: 12px;
+  letter-spacing: 0.2px;
+  line-height: 1.4;
+}
+
+/* Timer card only */
+.timer-icon {
+  font-size: 26px;
+  margin-bottom: 8px;
+  display: inline-block;
+  /* FIX 21: reduce-motion respect */
+  animation: tickTock 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes tickTock {
+  from { transform: rotate(-10deg); }
+  to   { transform: rotate( 10deg); }
+}
+
+/* FIX 22: respect prefers-reduced-motion globally */
+@media (prefers-reduced-motion: reduce) {
+  .card-wrapper, .score-chip, .check-badge,
+  .card-emoji, .timer-icon {
+    animation: none !important;
+    transition: none !important;
+  }
+  .card-inner {
+    transition: transform 0.01ms !important;
+  }
+}
+
+/* ── Footer ──────────────────────────────────────── */
+.site-footer {
+  position: relative;
+  z-index: 1;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding: 22px clamp(20px, 4vw, 48px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.footer-text p {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.footer-text small {
+  font-size: 11px;
+  color: var(--ink-4);
+  display: block;
+  margin-top: 2px;
+}
+
+.footer-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-4);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+/* ── Responsive ──────────────────────────────────── */
+@media (max-width: 520px) {
+  .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 14px;
+  }
+  .card-wrapper { max-height: 220px; }
+  .toolbar { padding: 10px 12px; gap: 6px; }
+  /* FIX 10: hide divider when wrapping */
+  .toolbar-divider { display: none; }
+  .site-footer { flex-direction: column; align-items: flex-start; }
+  /* FIX 23: score chip moves below title on very small screens */
+  .site-header { gap: 8px; }
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-left">
+    <!-- FIX 7: logo div is decorative, aria-hidden correct -->
+    <div class="header-logo" aria-hidden="true">🐾</div>
+    <div class="header-text">
+      <!-- FIX 24: h1 is correct — only one per page -->
+      <h1>Animal Quiz Cards</h1>
+      <p>Tap any card to reveal a question</p>
+    </div>
+  </div>
+  <!-- FIX 25: role="status" so screen readers announce score updates -->
+  <div class="score-chip" id="scoreChip" role="status" aria-live="polite" aria-atomic="true">0 / 20 revealed</div>
+</header>
+
+<main class="page-wrapper">
+
+  <section class="filter-section" aria-label="Filter by category">
+    <!-- FIX 7: aria-hidden on decorative label -->
+    <p class="section-label" aria-hidden="true">Filter by category</p>
+    <div class="filter-bar" id="filterBar" role="group" aria-label="Category filters">
+      <button class="filter-btn active" data-filter="all"       aria-pressed="true">All</button>
+      <button class="filter-btn"        data-filter="Farm"      aria-pressed="false">Farm</button>
+      <button class="filter-btn"        data-filter="Water"     aria-pressed="false">Water</button>
+      <button class="filter-btn"        data-filter="Zoo"       aria-pressed="false">Zoo</button>
+      <button class="filter-btn"        data-filter="Wild"      aria-pressed="false">Wild</button>
+      <button class="filter-btn"        data-filter="Sky"       aria-pressed="false">Sky</button>
+      <button class="filter-btn"        data-filter="Danger"    aria-pressed="false">Danger</button>
+      <button class="filter-btn"        data-filter="Plants"    aria-pressed="false">Plants</button>
+      <button class="filter-btn"        data-filter="Cute"      aria-pressed="false">Cute</button>
+      <button class="filter-btn"        data-filter="Forest"    aria-pressed="false">Forest</button>
+      <button class="filter-btn"        data-filter="Challenge" aria-pressed="false">Challenge</button>
+    </div>
+    <p class="filter-meta" id="filterMeta" aria-live="polite">Showing 20 of 20 cards</p>
+  </section>
+
+  <div class="toolbar" role="toolbar" aria-label="Card controls">
+    <button class="ctrl-btn" id="btnShuffle" aria-label="Shuffle cards">🔀 Shuffle</button>
+    <button class="ctrl-btn" id="btnReset"   aria-label="Reset all cards">↩️ Reset</button>
+    <button class="ctrl-btn" id="btnRandom"  aria-label="Highlight a random card">🎯 Random</button>
+    <div class="toolbar-divider" aria-hidden="true"></div>
+    <!-- FIX 26: <a> with role=button needs tabindex (already focusable as link) and keyboard handler -->
+    <a class="ctrl-btn primary"
+       id="btnPdf"
+       href="data:application/pdf;base64,JVBERi0xLjQKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgKG9wZW5zb3VyY2UpCjEgMCBvYmoKPDwKL0YxIDIgMCBSIC9GMiAzIDAgUgo+PgplbmRvYmoKMiAwIG9iago8PAovQmFzZUZvbnQgL0hlbHZldGljYSAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyAvTmFtZSAvRjEgL1N1YnR5cGUgL1R5cGUxIC9UeXBlIC9Gb250Cj4+CmVuZG9iagozIDAgb2JqCjw8Ci9CYXNlRm9udCAvSGVsdmV0aWNhLUJvbGQgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgL05hbWUgL0YyIC9TdWJ0eXBlIC9UeXBlMSAvVHlwZSAvRm9udAo+PgplbmRvYmoKNCAwIG9iago8PAovQ29udGVudHMgOCAwIFIgL01lZGlhQm94IFsgMCAwIDU5NS4yNzU2IDg0MS44ODk4IF0gL1BhcmVudCA3IDAgUiAvUmVzb3VyY2VzIDw8Ci9Gb250IDEgMCBSIC9Qcm9jU2V0IFsgL1BERiAvVGV4dCAvSW1hZ2VCIC9JbWFnZUMgL0ltYWdlSSBdCj4+IC9Sb3RhdGUgMCAvVHJhbnMgPDwKCj4+IAogIC9UeXBlIC9QYWdlCj4+CmVuZG9iago1IDAgb2JqCjw8Ci9QYWdlTW9kZSAvVXNlTm9uZSAvUGFnZXMgNyAwIFIgL1R5cGUgL0NhdGFsb2cKPj4KZW5kb2JqCjYgMCBvYmoKPDwKL0F1dGhvciAoXChhbm9ueW1vdXNcKSkgL0NyZWF0aW9uRGF0ZSAoRDoyMDI2MDUwNzE0MDMyMCswMCcwMCcpIC9DcmVhdG9yIChcKHVuc3BlY2lmaWVkXCkpIC9LZXl3b3JkcyAoKSAvTW9kRGF0ZSAoRDoyMDI2MDUwNzE0MDMyMCswMCcwMCcpIC9Qcm9kdWNlciAoUmVwb3J0TGFiIFBERiBMaWJyYXJ5IC0gXChvcGVuc291cmNlXCkpIAogIC9TdWJqZWN0IChcKHVuc3BlY2lmaWVkXCkpIC9UaXRsZSAoQW5pbWFsIFF1aXogQ2FyZHMpIC9UcmFwcGVkIC9GYWxzZQo+PgplbmRvYmoKNyAwIG9iago8PAovQ291bnQgMSAvS2lkcyBbIDQgMCBSIF0gL1R5cGUgL1BhZ2VzCj4+CmVuZG9iago4IDAgb2JqCjw8Ci9GaWx0ZXIgWyAvQVNDSUk4NURlY29kZSAvRmxhdGVEZWNvZGUgXSAvTGVuZ3RoIDE3MTYKPj4Kc3RyZWFtCkdiIi8rZ01ZYjgmOk4vM2JZJXJmNWRsJFM0OV1USyRdO2VkQEtDblMsdF9YaE1iREc1Uz9NQjQ4V2YvWzNYcHRQJmtVMVhgUVJccG0qN1VSYjk+LFxpZ1o0ak1aaHRZM0lMaV8iMytjYCFbYGJXcT0haCVJLmwwTjM1XyMnY247SF42OiY+V1YuRlouJ11ETXFZYF1UNlNWOTFaZWE4O0xiKyonL1IkTkpBK1BjYyVxZ3QsU19Qb0EvSC9YUmZNVFdMbSJfK0ZJYGRoX2tJQzFGK1IzQGU1Q0pHODMpdS5GSjk7YWEnOyooUDBZKzxHc1hTLSIqNjNVOnFkOl1CKWInPSVJNUdWLWhgOjJfN3FAKWhGSShCMWNrKz8lMT5GNSInQVVUaUhXS0FVZj9ZQ25mcTNTKThobV1CLUJPZDtlRE1WNS0saHMvNFE2KkwpUShDKSRFbUJNIkw3KklWR0ZARGEyVnIhIU45bCs4PlI9YnMiW2VlNlBoT1FxP2FDYXU2MkNZQCtHSDBLJCVkOTIkaEpRSUw0NnI1Zk4wNzMmUD9ObU4jVFhFJ2M6I15TIUxaai5pOWlDSy9gPj5SUmdFMyZZayZeJEdMY2tmMjJsRG4uOkI9aFAsTmgqJ01qbk84dFc5Qkk1YUJgOWcwLDZrJkAiIlg/TSNGb3FtcyNcMT0+OGFFTDpaS2A4Ym5BZCxWWlN1PShyMWEiKkUvLkpDaSVRWSZSKSdyLl9LIi04QHExTCtLTlo9UUQ2bWRhSjpIPmknNlA7RTlzdCU4TnRIaD85MEIvWSpwYC0jTig/Xi9fWXMnUGdwJGI4Xi0xPU1OalR0ciYrc3NNbUc8IzRkZGlOUSozazpCSilSKmtuN0FfV2AtM1YtNWVGQjs0ODAsVCx1S3JaXjI/akVYYUtMcEc8bGpOTjMlVW5fOCxiaGhpYWJVNTUrXC9yLVhxVl1rUEQqMWVVbi1zNyRuSVxGIzBMcTBgZytwWVNqYkcucEcrYEAvLVMsKlhlPE05bSQ2LGZWOFQxRG9TaFhvOUhxKFsnLiFdMD9nckc0UF9FQF9dZDkmX14wPztAWHNCZihXc1hGdExqbyYjcj1LQGUnRkNDNzhaJWJOIl1bOyo/cyorVmNHRCNLZD9ZVm1dNm8iP21fckdbSSorZFlcclg8ZStXbSddaD5vXThNaHInMV9dNSZaPnI1K2QxZ2tGJjpMOilFIlM2OjZVc0EsN1kkcUNZLWIrISY1QiFcMyNHWkI3Z2ltQDBmQypgP3A4YT1aNU10aEs9RUpmVCdtRDteVyE7LnRsbldaO3JRZUMqbXI6PlRxLy0nb3VlLmBOU1Y/YSpKQ11RVUorI1AmT2xlcmZpI1FdZjo9WUAtRGYsQG1CY0whYnFtLDVQSEZCZDdRXWEjNW9SK0tqQFlvQCRObjomO1RUPTFnQjBMLjdpY1xFNUhdSEtxV05VST5xK1NRXT4nZ2wxZmtANkI/ak9tYG8nNiNnZlU3MFJuWS9CS1xxQHJoUC5NQV1mWjokaVg0bUEyJ2JgcllBU3EkMis3VCIpYixcRGpORiMtOUdJMl0ic0RdKjU3X1Y9TilyQnIxUVZoXnAxOykpTVduQi5uaGsyZDFGKVJGViUnaCteakJ1SmcvRGRMIVtGdSY2XV5LU2BqKVtLOz0+U2E+NFtNJ3A4VHVCbkZgZS1dW3FbSy4kUkpATXUhLTBbSD5mKWpibDgjbjdJVE1aQm4mZVNuK1xDYnU6YT4tOSRvZFBWNG8nTWxpKnMkODU1b1NdMStnRD5YZig3MVkwMytXSV0pUmNVK19GIzpvcl48bmtfSlUjJWlIMTkpcyZzdDY3P2pQTF0uKiFNRXQsJVcoTHRBXWQ1MyNiOlApcGVsP2grZT5XPWlBYjNpSUxMV0wjQlNTTDIyIzw8XUNHVi5WLDhgREg3ZFVKWTNvSTE5JzMtXCw7Li5HIStLWW81SFc2cWliUkUkOUVLdUBBYSNMTzBpZUtiZlNRTyxYYzZzOEFwXlolTShpWC5JT0hFOTZWQS9sQFxgVW1EJk51R2kyQFBvMmIwXk4uVFpHREoocV0uSkhyTSxJIlpqYGpINk44ZUFMUkU1O0lIVFRkV1QqYjAlPGFSLVotUDYwJWtnay1UbXEybSZKYjE1U1ZAN0JsVWloP1olO2wvXklJXiRbbUJuczRQV10yTEFvL0NpbCZRVyU6UFZ0RUQ8RDo1K15MRDQha0xVRUlvQj8vQCdAWCxvWmMoUCxTM2pBcSduMkJ0TXN+PmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDkKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDYxIDAwMDAwIG4gCjAwMDAwMDAxMDIgMDAwMDAgbiAKMDAwMDAwMDIwOSAwMDAwMCBuIAowMDAwMDAwMzIxIDAwMDAwIG4gCjAwMDAwMDA1MjQgMDAwMDAgbiAKMDAwMDAwMDU5MiAwMDAwMCBuIAowMDAwMDAwODc2IDAwMDAwIG4gCjAwMDAwMDA5MzUgMDAwMDAgbiAKdHJhaWxlcgo8PAovSUQgCls8OTk5YzVjZjFiOWFlOWRkZjNlYjdkN2U3ZDI0N2E2OWI+PDk5OWM1Y2YxYjlhZTlkZGYzZWI3ZDdlN2QyNDdhNjliPl0KJSBSZXBvcnRMYWIgZ2VuZXJhdGVkIFBERiBkb2N1bWVudCAtLSBkaWdlc3QgKG9wZW5zb3VyY2UpCgovSW5mbyA2IDAgUgovUm9vdCA1IDAgUgovU2l6ZSA5Cj4+CnN0YXJ0eHJlZgoyNzQyCiUlRU9GCg=="
+       download="Animal_Quiz_Cards.pdf"
+       aria-label="Download all questions as PDF">📄 Download PDF</a>
+  </div>
+
+  <div class="card-grid" id="cardGrid" role="list" aria-label="Quiz cards"></div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="footer-text">
+    <p>How many can you answer? Give it your best shot! 🌟</p>
+    <small>Made for English class</small>
+  </div>
+  <span class="footer-badge" aria-hidden="true">20 Cards</span>
+</footer>
+
+<script>
+/* ── Card data ──────────────────────────────────── */
+const CARDS = [
+  { id:1,  emoji:'🐄', category:'Farm',      question:'Name 5 farm animals.',                       colorIdx:0, isTimer:false },
+  { id:2,  emoji:'🐬', category:'Water',     question:'Can you name 5 animals that can swim?',      colorIdx:1, isTimer:false },
+  { id:3,  emoji:'🦁', category:'Zoo',       question:'Name 5 animals you can see at the zoo.',     colorIdx:2, isTimer:false },
+  { id:4,  emoji:'🐶', category:'Pets',      question:'Name 5 pets people have at home.',           colorIdx:3, isTimer:false },
+  { id:5,  emoji:'🐘', category:'Wild',      question:'Can you name 5 animals with four legs?',     colorIdx:4, isTimer:false },
+  { id:6,  emoji:'🦏', category:'Wild',      question:'Name 5 animals that are very big.',          colorIdx:5, isTimer:false },
+  { id:7,  emoji:'🐭', category:'Wild',      question:'Name 5 animals that are small.',             colorIdx:0, isTimer:false },
+  { id:8,  emoji:'🦅', category:'Sky',       question:'Can you name 5 animals that can fly?',       colorIdx:1, isTimer:false },
+  { id:9,  emoji:'🐠', category:'Water',     question:'Name 5 animals that live in water.',         colorIdx:2, isTimer:false },
+  { id:10, emoji:'🐍', category:'Danger',    question:'Name 5 animals that are dangerous.',         colorIdx:3, isTimer:false },
+  { id:11, emoji:'🦊', category:'Wild',      question:'Can you name 5 animals with long tails?',    colorIdx:4, isTimer:false },
+  { id:12, emoji:'🐼', category:'Zoo',       question:'Name 5 black and white animals.',            colorIdx:5, isTimer:false },
+  { id:13, emoji:'🐺', category:'Wild',      question:'Name 5 animals that eat meat.',              colorIdx:0, isTimer:false },
+  { id:14, emoji:'🐰', category:'Plants',    question:'Can you name 5 animals that eat plants?',    colorIdx:1, isTimer:false },
+  { id:15, emoji:'🕷️', category:'Danger',    question:'Name 5 animals you are afraid of.',          colorIdx:2, isTimer:false },
+  { id:16, emoji:'🐨', category:'Cute',      question:'Name 5 animals that are cute.',              colorIdx:3, isTimer:false },
+  { id:17, emoji:'🐴', category:'Farm',      question:'Can you name 5 animals you can ride?',       colorIdx:4, isTimer:false },
+  { id:18, emoji:'🐣', category:'Cute',      question:'Name 5 baby animals.',                       colorIdx:5, isTimer:false },
+  { id:19, emoji:'🦌', category:'Forest',    question:'Name 5 animals you can see in the forest.',  colorIdx:0, isTimer:false },
+  { id:20, emoji:'⏱️', category:'Challenge', question:'Can you name 5 animals in 30 seconds?',      colorIdx:1, isTimer:true  },
+];
+
+/* ── State ──────────────────────────────────────── */
+let cardOrder    = [...CARDS];
+let revealedIds  = new Set();
+let activeFilter = 'all';
+
+/* ── Render ─────────────────────────────────────── */
+function renderCards() {
+  const grid = document.getElementById('cardGrid');
+  const frag  = document.createDocumentFragment();
+
+  cardOrder.forEach((card, index) => {
+    const isRevealed = revealedIds.has(card.id);
+    const isHidden   = activeFilter !== 'all' && card.category !== activeFilter;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'card-wrapper' +
+      (isRevealed ? ' revealed' : '') +
+      (isHidden   ? ' hidden'   : '');
+    wrapper.style.animationDelay = `${index * 0.038}s`;
+    wrapper.dataset.id       = card.id;
+    wrapper.dataset.category = card.category;
+    wrapper.dataset.colorIdx = card.colorIdx;
+    wrapper.setAttribute('role', 'listitem');
+
+    // FIX 27: escape question text to prevent XSS via innerHTML
+    const safeQ = card.question
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+    wrapper.innerHTML = `
+      <div class="card-inner ${isRevealed ? 'flipped' : ''}"
+           tabindex="0"
+           role="button"
+           aria-pressed="${isRevealed}"
+           aria-label="Card ${card.id}: ${safeQ}">
+        <div class="card-face-front">
+          <div class="card-number" aria-hidden="true">${card.id}</div>
+          <div class="check-badge" aria-hidden="true">✓</div>
+          <div class="card-emoji"  aria-hidden="true">${card.emoji}</div>
+          <p class="tap-hint">${isRevealed ? 'Already opened' : 'Tap to reveal'}</p>
+        </div>
+        <div class="card-face-back">
+          ${card.isTimer ? '<span class="timer-icon" aria-hidden="true">⏱️</span>' : ''}
+          <p class="back-question">${safeQ}</p>
+          <p class="flip-back-hint">Tap to flip back</p>
+        </div>
+      </div>`;
+
+    const inner = wrapper.querySelector('.card-inner');
+    const flip  = () => toggleFlip(wrapper, card.id, inner);
+
+    // FIX 28: listen on wrapper (not inner) so the full card area is clickable
+    wrapper.addEventListener('click', flip);
+    inner.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); }
+    });
+
+    frag.appendChild(wrapper);
+  });
+
+  grid.innerHTML = '';
+  grid.appendChild(frag);
+  updateFilterMeta();
+}
+
+/* ── Toggle flip ─────────────────────────────────── */
+function toggleFlip(wrapper, id, inner) {
+  const wasRevealed = revealedIds.has(id);
+  if (wasRevealed) {
+    revealedIds.delete(id);
+    inner.classList.remove('flipped');
+    inner.setAttribute('aria-pressed', 'false');
+    wrapper.classList.remove('revealed', 'spotlight');
+    wrapper.querySelector('.tap-hint').textContent = 'Tap to reveal';
+  } else {
+    revealedIds.add(id);
+    inner.classList.add('flipped');
+    inner.setAttribute('aria-pressed', 'true');
+    wrapper.classList.add('revealed');
+    wrapper.classList.remove('spotlight');
+    wrapper.querySelector('.tap-hint').textContent = 'Already opened';
+  }
+  updateScore();
+}
+
+/* ── Score ───────────────────────────────────────── */
+function updateScore() {
+  const chip = document.getElementById('scoreChip');
+  chip.textContent = `${revealedIds.size} / 20 revealed`;
+  chip.classList.remove('bump');
+  // FIX 29: force reflow cleanly via requestAnimationFrame instead of offsetWidth hack
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => chip.classList.add('bump'));
+  });
+}
+
+/* ── Filter ──────────────────────────────────────── */
+document.getElementById('filterBar').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-btn');
+  if (!btn) return;
+  // FIX 30: bail early if already active — no unnecessary DOM work
+  if (btn.classList.contains('active')) return;
+
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.classList.remove('active');
+    b.setAttribute('aria-pressed', 'false');
+  });
+  btn.classList.add('active');
+  btn.setAttribute('aria-pressed', 'true');
+  activeFilter = btn.dataset.filter;
+
+  document.querySelectorAll('.card-wrapper').forEach(w => {
+    w.classList.toggle('hidden',
+      activeFilter !== 'all' && w.dataset.category !== activeFilter);
+  });
+  updateFilterMeta();
+});
+
+function updateFilterMeta() {
+  const el = document.getElementById('filterMeta');
+  if (!el) return;
+  const visible = activeFilter === 'all'
+    ? cardOrder.length
+    : cardOrder.filter(c => c.category === activeFilter).length;
+  el.textContent = `Showing ${visible} of ${cardOrder.length} cards`;
+}
+
+/* ── Shuffle ─────────────────────────────────────── */
+document.getElementById('btnShuffle').addEventListener('click', () => {
+  // Fisher-Yates
+  for (let i = cardOrder.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cardOrder[i], cardOrder[j]] = [cardOrder[j], cardOrder[i]];
+  }
+  renderCards();
+});
+
+/* ── Reset ───────────────────────────────────────── */
+document.getElementById('btnReset').addEventListener('click', () => {
+  revealedIds.clear();
+  cardOrder    = [...CARDS];
+  activeFilter = 'all';
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.classList.remove('active');
+    b.setAttribute('aria-pressed', 'false');
+  });
+  const allBtn = document.querySelector('.filter-btn[data-filter="all"]');
+  if (allBtn) {
+    allBtn.classList.add('active');
+    allBtn.setAttribute('aria-pressed', 'true');
+  }
+  renderCards();
+  updateScore();
+});
+
+/* ── Random card ─────────────────────────────────── */
+document.getElementById('btnRandom').addEventListener('click', () => {
+  document.querySelectorAll('.card-wrapper.spotlight')
+    .forEach(w => w.classList.remove('spotlight'));
+
+  const unflipped = cardOrder.filter(c =>
+    !revealedIds.has(c.id) &&
+    (activeFilter === 'all' || c.category === activeFilter)
+  );
+  if (!unflipped.length) return;
+
+  const pick    = unflipped[Math.floor(Math.random() * unflipped.length)];
+  const wrapper = document.querySelector(`.card-wrapper[data-id="${pick.id}"]`);
+  if (!wrapper) return;
+
+  wrapper.classList.add('spotlight');
+  wrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // FIX 31: store timeout id to clear if user clicks again quickly
+  clearTimeout(wrapper._spotlightTimer);
+  wrapper._spotlightTimer = setTimeout(
+    () => wrapper.classList.remove('spotlight'), 4000
+  );
+});
+
+/* ── Init ────────────────────────────────────────── */
+renderCards();
+</script>
+</body>
+</html>
